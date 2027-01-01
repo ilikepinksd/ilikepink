@@ -10,16 +10,45 @@ const icon=(name,size=21)=>{
  const paths={book:<><path d="M12 7c-3-3-7-3-10-2v14c3-1 7-1 10 2 3-3 7-3 10-2V5c-3-1-7-1-10 2Z"/><path d="M12 7v14"/></>,upload:<><path d="M12 16V3m-5 5 5-5 5 5M3 16v5h18v-5"/></>,left:<path d="m15 18-6-6 6-6"/>,right:<path d="m9 18 6-6-6-6"/>,full:<path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/>,clock:<><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></>,close:<path d="m6 6 12 12M18 6 6 18"/>};
  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name]}</svg>
 };
-function Countdown(){
- const [target,setTarget]=useState(()=>{try{return localStorage.getItem('story-target-'+config.targetDate)||config.targetDate}catch{return config.targetDate}});
- const [now,setNow]=useState(Date.now()); const [editing,setEditing]=useState(false);
- const [draft,setDraft]=useState('');
- useEffect(()=>{const t=setInterval(()=>setNow(Date.now()),1000);return()=>clearInterval(t)},[]);
- const remaining=Math.max(0,Math.floor((new Date(target).getTime()-now)/1000))||0;
- const vals=[Math.floor(remaining/86400),Math.floor(remaining/3600)%24,Math.floor(remaining/60)%60,remaining%60];
- function edit(){const d=new Date(target);setDraft(new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16));setEditing(true)}
- function save(e){e.preventDefault();const d=new Date(draft);if(!Number.isFinite(d.getTime()))return;const date=d.toISOString();setTarget(date);try{localStorage.setItem('story-target-'+config.targetDate,date)}catch{}setEditing(false)}
- return <section className="countdown" id="countdown"><div className="count-info"><h2>{remaining?'Până la lansare':'Noua poveste a sosit!'}</h2><p>{new Date(target).toLocaleDateString('ro-RO',{day:'numeric',month:'long',year:'numeric',timeZone:'Europe/Bucharest'})+' · ora '+new Date(target).toLocaleTimeString('ro-RO',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Bucharest'})}</p></div><div className="count-digits" aria-label="Timp rămas">{vals.map((n,i)=><div className="time" key={i}><strong>{String(n).padStart(2,'0')}</strong><span>{['Zile','Ore','Minute','Secunde'][i]}</span></div>)}</div><button className="text-button setting" onClick={edit}>{icon('clock',17)} Setează data</button>{editing&&<form className="date-form" onSubmit={save}><label>Data următoarei ediții<input required type="datetime-local" value={draft} onChange={e=>setDraft(e.target.value)}/></label><div><button className="primary" type="submit">Salvează</button><button type="button" className="secondary" onClick={()=>setEditing(false)}>Anulează</button></div><small>Setarea este salvată doar în acest browser.</small></form>}</section>
+function Countdown() {
+  const target = new Date(config.targetDate);
+  const [now, setNow] = useState(Date.now());
+
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const remaining = Math.max(
+    0, Math.floor((target.getTime() - now) / 1000)
+  );
+
+  const vals = [
+    Math.floor(remaining / 86400),
+    Math.floor(remaining / 3600) % 24,
+    Math.floor(remaining / 60) % 60,
+    remaining % 60
+  ];
+
+  return (
+    <section className="countdown" id="countdown">
+      <div className="count-info">
+        <h2>Până la lansare</h2>
+        <p>1 iunie 2027 · ora 12:00</p>
+      </div>
+
+      <div className="count-digits">
+        {vals.map((n, i) => (
+          <div className="time" key={i}>
+            <strong>{String(n).padStart(2, '0')}</strong>
+            <span>
+              {['Zile', 'Ore', 'Minute', 'Secunde'][i]}
+            </span>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
 }
 function Reader(){
  const [source,setSource]=useState(()=>({url:asset(config.pdf)})),[filename,setFilename]=useState(config.bookTitle);
